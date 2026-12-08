@@ -6,6 +6,9 @@ SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', 'development-only-change-before-depl
 if not DEBUG and SECRET_KEY == 'development-only-change-before-deploy':
     raise RuntimeError('Set DJANGO_SECRET_KEY for production')
 ALLOWED_HOSTS = [host.strip() for host in os.getenv('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',') if host.strip()]
+render_hostname = os.getenv('RENDER_EXTERNAL_HOSTNAME', '').strip()
+if render_hostname and render_hostname not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(render_hostname)
 CSRF_TRUSTED_ORIGINS = [origin.strip() for origin in os.getenv('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(',') if origin.strip()]
 if DEBUG:
     # Next.js proxies to Django using the backend host, so the browser origin differs.
