@@ -75,7 +75,7 @@ def new_test(request):
             if data['language']=='mn-Mong':word=word.translate(str.maketrans('0123456789','᠐᠑᠒᠓᠔᠕᠖᠗᠘᠙'))
         if data['category'] in ['punctuation','mixed'] and i%2==1:word+=secrets.choice(punctuation)
         selected.append(word)
-    session=TestSession.objects.create(visitor=v,browser_owned=True,user=request.user if request.user.is_authenticated else None,language=data['language'],mode=data['mode'],category=data['category'],amount=data['amount'],duration=data['amount'] if data['mode']=='time' else 0,text=' '.join(selected),demo=demo)
+    session=TestSession.objects.create(visitor=v,browser_owned=True,user=request.user if request.user.is_authenticated else None,language=data['language'],mode=data['mode'],category=data['category'],amount=data['amount'],duration=data['amount'] if data['mode']=='time' else 0,text=' '.join(selected),demo=demo,corpus=corpus)
     response=Response({'id':str(session.id),'text':session.text,'demo':demo,'corpus':corpus,'mode':session.mode,'category':session.category,'amount':session.amount})
     response.set_signed_cookie(COOKIE,str(v),salt=COOKIE,max_age=31536000,httponly=True,secure=not settings.DEBUG,samesite='Strict')
     return response
@@ -108,7 +108,7 @@ def result(request):
             if elapsed<session.amount*1000-250 and not full:return Response({'detail':'Test not finished'},status=400)
         elif not full:return Response({'detail':'Complete all words first'},status=400)
         live_age=(session.checkpoint_at-session.started_at).total_seconds() if session.checkpoint_at else 0
-        eligible=(session.browser_owned and not session.demo and not session.recovered_start
+        eligible=(session.browser_owned and (not session.demo or session.corpus=='dictionary') and not session.recovered_start
                   and session.mode=='time' and session.amount==30 and session.category=='words'
                   and session.integrity_ok and session.checkpoint_seq>=8
                   and 29.5<=live_age<=32 and session.checkpoint_text==data['typed_text']
@@ -140,7 +140,7 @@ def history_sessions(request):
 @permission_classes([IsAuthenticated])
 def leaderboard(request):
     # This is device ranking, without claiming verified user identity or anti-cheat.
-    rows=Result.objects.filter(rank_eligible=True,session__demo=False,session__mode='time',session__amount=30,session__category='words',created_at__gte=timezone.now()-timedelta(days=30)).select_related('session','session__user')
+    rows=Result.objects.filter(Q(session__demo=False)|Q(session__corpus='dictionary'),rank_eligible=True,session__mode='time',session__amount=30,session__category='words',created_at__gte=timezone.now()-timedelta(days=30)).select_related('session','session__user')
     language=request.query_params.get('language','mn-Cyrl')
     rows=rows.filter(session__language=language).order_by('-wpm','-accuracy','created_at')
     best={}

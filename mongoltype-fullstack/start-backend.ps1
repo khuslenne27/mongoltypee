@@ -6,6 +6,4 @@ if (-not (Test-Path '.venv\Scripts\python.exe')) {
 }
 & '.\.venv\Scripts\python.exe' -m pip install -r requirements.txt
 if ($LASTEXITCODE -ne 0) { throw 'Dependency installation failed.' }
-& '.\.venv\Scripts\python.exe' manage.py setup_typing
-if ($LASTEXITCODE -ne 0) { throw 'Database setup failed.' }
 & '.\.venv\Scripts\python.exe' manage.py runserver 127.0.0.1:8000

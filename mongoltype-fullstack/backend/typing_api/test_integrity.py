@@ -113,3 +113,14 @@ class IntegrityTests(TestCase):
                 'session_id': self.pk, 'typed_text': 'book', 'elapsed_ms': 30000,
             }, content_type='application/json')
         self.assertEqual(response.status_code, 400)
+
+    def test_dictionary_backed_mongolian_can_rank_with_live_checks(self):
+        session=TestSession.objects.get(pk=self.pk)
+        session.language='mn-Mong'
+        session.demo=True
+        session.corpus='dictionary'
+        session.save(update_fields=['language','demo','corpus'])
+        text=self.stream()
+        response=self.save(text)
+        self.assertTrue(response.json()['rank_eligible'])
+        self.assertEqual(len(self.client.get('/api/leaderboard?language=mn-Mong').json()),1)

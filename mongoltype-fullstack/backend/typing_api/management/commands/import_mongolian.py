@@ -19,7 +19,10 @@ class Command(BaseCommand):
         directory = settings.BASE_DIR / 'data' / 'khudam'
         metadata = json.loads((directory / 'upstream.json').read_text(encoding='utf-8'))
         raw = (directory / 'words.json').read_bytes()
-        if hashlib.sha256(raw).hexdigest() != metadata['sha256']:
+        # The published digest uses CRLF; Git may check out the same JSON with LF.
+        # Canonicalize line endings only, so any content change still fails.
+        canonical = raw.replace(b'\r\n', b'\n').replace(b'\n', b'\r\n')
+        if hashlib.sha256(canonical).hexdigest() != metadata['sha256']:
             raise CommandError('Traditional Mongolian dictionary checksum mismatch.')
         rows = json.loads(raw)
         # Validate the entire input before writing. Preserve FVS/MVS/NNBSP/ZWJ.

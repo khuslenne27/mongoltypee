@@ -3,6 +3,9 @@ import json
 import uuid
 from datetime import timedelta
 from io import StringIO
+from pathlib import Path
+from unittest.mock import patch
+from django.core.management.base import CommandError
 
 from django.conf import settings
 from django.core.management import call_command
@@ -13,6 +16,18 @@ from .models import TestSession, Word
 
 
 class MongolianDictionaryTests(TestCase):
+    def test_checksum_accepts_crlf_and_rejects_changed_content(self):
+        original = Path.read_bytes
+        def crlf(path):
+            return original(path).replace(b'\r\n', b'\n').replace(b'\n', b'\r\n')
+        with patch.object(Path, 'read_bytes', crlf):
+            call_command('import_mongolian', stdout=StringIO())
+        def corrupted(path):
+            return original(path).replace(b'wiktionary', b'Wiktionary', 1)
+        with patch.object(Path, 'read_bytes', corrupted):
+            with self.assertRaisesMessage(CommandError, 'checksum mismatch'):
+                call_command('import_mongolian', stdout=StringIO())
+
     def test_import_preserves_source_review_status_and_local_reviews(self):
         call_command('import_mongolian', stdout=StringIO())
         imported = Word.objects.filter(language='mn-Mong', source__startswith='Khudam/Wiktionary | ')

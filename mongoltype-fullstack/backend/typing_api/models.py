@@ -24,6 +24,7 @@ class TestSession(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     started_at = models.DateTimeField(null=True,blank=True)
     browser_owned = models.BooleanField(default=False)
+    corpus = models.CharField(max_length=12, default='', blank=True)
     recovered_start = models.BooleanField(default=False)
     checkpoint_text = models.TextField(default='', blank=True)
     checkpoint_seq = models.PositiveIntegerField(default=0)
@@ -39,3 +40,25 @@ class Result(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     rank_eligible = models.BooleanField(default=False, db_index=True)
     rank_reason = models.CharField(max_length=120, default='No live verification')
+
+class Challenge(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    language = models.CharField(max_length=12)
+    text = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    code = models.CharField(max_length=8, unique=True, null=True, blank=True)
+    starts_at = models.DateTimeField(null=True, blank=True)
+    mode = models.CharField(max_length=10, default='words')
+    amount = models.PositiveIntegerField(default=25)
+
+class ChallengeEntry(models.Model):
+    challenge = models.ForeignKey(Challenge, on_delete=models.CASCADE, related_name='entries')
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    started_at = models.DateTimeField(auto_now_add=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    elapsed_ms = models.PositiveIntegerField(null=True, blank=True)
+    wpm = models.FloatField(null=True, blank=True)
+    progress = models.PositiveIntegerField(default=0)
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['challenge', 'user'], name='unique_challenge_user')]

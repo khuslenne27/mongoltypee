@@ -162,3 +162,28 @@ class AccountTests(TestCase):
         self.assertEqual(len(self.client.get('/api/history').json()), 1)
         self.assertEqual(self.client.get('/api/progress').json()['summary']['count'], 1)
         self.assertEqual(self.client.get('/api/leaderboard').status_code, 200)
+
+    def test_registration_rejects_invalid_input_and_login_normalizes_name(self):
+        self.assertEqual(self.post('/api/auth/register', {'username': '   ', 'password': self.password}).status_code, 400)
+        self.assertEqual(self.post('/api/auth/register', {'username': 'bad name', 'password': self.password}).status_code, 400)
+        self.assertEqual(self.register('  Writer  ').status_code, 201)
+        self.assertEqual(self.client.get('/api/auth/me').json()['user']['username'], 'writer')
+        self.post('/api/auth/logout', {})
+        self.assertEqual(self.post('/api/auth/login', {'username': '  WRITER ', 'password': self.password}).status_code, 200)
+
+    @override_settings(CSRF_TRUSTED_ORIGINS=['https://typing.example'], SECURE_PROXY_SSL_HEADER=('HTTP_X_FORWARDED_PROTO', 'https'), ALLOWED_HOSTS=['backend.example'])
+    def test_registration_behind_https_proxy_uses_trusted_origin(self):
+        token = self.client.get('/api/auth/me', HTTP_HOST='backend.example', HTTP_X_FORWARDED_PROTO='https').json()['csrf_token']
+        response = self.client.post('/api/auth/register', {'username':'proxyuser','password':self.password},
+                                    content_type='application/json', HTTP_HOST='backend.example',
+                                    HTTP_X_FORWARDED_PROTO='https', HTTP_ORIGIN='https://typing.example', HTTP_X_CSRFTOKEN=token)
+        self.assertEqual(response.status_code, 201, response.content)
+
+    @override_settings(ALLOWED_HOSTS=['127.0.0.1'], CSRF_TRUSTED_ORIGINS=['http://localhost:3000','http://127.0.0.1:3000'])
+    def test_local_frontend_origin_passes_csrf_through_backend_proxy(self):
+        token = self.client.get('/api/auth/me', HTTP_HOST='127.0.0.1:8000').json()['csrf_token']
+        response = self.client.post('/api/auth/login', {'username':'missing','password':self.password},
+                                    content_type='application/json', HTTP_HOST='127.0.0.1:8000',
+                                    HTTP_ORIGIN='http://localhost:3000', HTTP_X_CSRFTOKEN=token)
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('нууц үг', response.json()['detail'])

@@ -13,7 +13,7 @@ export default function Header(){
   catch{setError('Гарах үйлдэл амжилтгүй. Дахин оролдоно уу.');setBusy(false);}}
  return <header className="site-header"><div className="header-inner">
   <Link href="/" className="logo"><span className="logo-mark">ᠪ</span>MONGOLTYPE</Link>
-  <nav aria-label="Үндсэн цэс">{(user?[['/','Шалгалт'],['/profile','Профайл'],['/leaderboard','Чансаа']]:[['/','Шалгалт']]).map(([url,label])=><Link href={url} key={url} className={path===url?'active':''} aria-current={path===url?'page':undefined}>{label}</Link>)}</nav>
+  <nav aria-label="Үндсэн цэс">{(user?[['/','Шалгалт'],['/profile','Профайл'],['/leaderboard','Чансаа'],['/challenge','Уралдаан'],['/rain','Үгэн бороо']]:[['/','Шалгалт'],['/challenge','Уралдаан'],['/rain','Үгэн бороо']]).map(([url,label])=><Link href={url} key={url} className={path===url?'active':''} aria-current={path===url?'page':undefined}>{label}</Link>)}</nav>
   {!loading&&<div className="header-auth">{user?<>
    <Link href="/profile" className="account"><span>{user.username}</span><b>{user.username.charAt(0).toUpperCase()}</b></Link>
    <button className="text-button" disabled={busy} onClick={()=>void signOut()}>{busy?'Гарч байна…':'Гарах'}</button>

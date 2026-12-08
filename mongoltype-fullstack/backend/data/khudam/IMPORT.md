@@ -5,6 +5,8 @@ Attribution: Khudam contributors (https://github.com/bigune/khudam),
 Wiktionary contributors (https://en.wiktionary.org/wiki/Wiktionary:Copyrights),
 and the sources documented in the unchanged upstream SOURCES.md.
 Exact upstream revision and adapted words.json SHA-256: upstream.json.
+The checksum is calculated with CRLF line endings; the importer canonicalizes
+LF and CRLF to CRLF before checking it, so Git line-ending conversion is safe.
 
 Selection/adaptations: include only `source: wiktionary` candidates and upstream
 `verified: true` candidates. Exclude all unreviewed `wmk-import` conversions.
@@ -25,7 +27,7 @@ individual entries. Do not bulk mark the imported dictionary as human-verified.
 
 The API serves this attributed dictionary pool for mn-Mong alongside locally
 verified words. Sessions using the not-fully-reviewed pool are marked demo and
-excluded from rankings; the UI labels them as dictionary-backed practice.
+may appear in rankings if they pass the live integrity checks; the UI labels them as dictionary-backed and not individually reviewed.
 The original ten development examples are not part of this dictionary pool.
 
 When distributing an adapted dictionary, retain attribution, indicate changes,
